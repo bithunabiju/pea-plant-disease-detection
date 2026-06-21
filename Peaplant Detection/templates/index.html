@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pea Plant Doctor</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2d6a4f;
+            --bg: #eef5e9;
+            --card-bg: #ffffff;
+            --text-muted: #8898aa;
+            --text-main: #2d3436;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-main);
+            padding-bottom: 100px;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: background 0.3s;
+        }
+
+        h1 { color: var(--primary); margin: 10px 0 5px; }
+        p.subtitle { color: var(--text-muted); margin-top: 0; margin-bottom: 20px; }
+
+        /* --- UI COMPONENTS --- */
+        .panel-card { background: var(--card-bg); border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); overflow: hidden; }
+        .settings-panel { padding: 10px 20px; }
+        .pump-info-title { font-weight:700; color:var(--text-main); font-size:1.1rem; }
+        .settings-text { font-weight: 600; color: #555; }
+
+        /* --- MAIN NAVIGATION --- */
+        .top-nav { display: flex; justify-content: space-around; background: #f8f9fa; padding: 10px; border-radius: 20px; margin-bottom: 20px; border: 1px solid #e9ecef; }
+        .top-nav-btn { background: none; border: none; font-weight: 700; color: var(--text-muted); cursor: pointer; padding: 10px 15px; border-radius: 12px; transition: 0.3s; font-size: 0.9rem; flex: 1; }
+        .top-nav-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(45, 106, 79, 0.2); }
+        .main-view { display: none; }
+        .main-view.active { display: block; animation: slideUp 0.3s ease-out; }
+
+        /* --- HARDWARE DASHBOARD --- */
+        .hardware-panel { background: #f8f9fa; border-radius: 20px; padding: 15px; margin-bottom: 25px; border: 1px solid #e9ecef; }
+        
+        .sensor-grid { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+        .sensor-card { flex: 1; background: var(--card-bg); padding: 12px 5px; border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); text-align: center; }
+        .sensor-icon { color: var(--primary); font-size: 1rem; margin-bottom: 5px; }
+        .sensor-value { font-weight: 800; color: var(--text-main); font-size: 1.1rem; }
+        .sensor-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+
+        /* --- UPGRADED PUMP CONTROLS --- */
+        .pump-control-box { padding: 15px 20px; text-align: left; }
+        .mode-toggle { display: flex; gap: 5px; background: #f1f3f5; padding: 4px; border-radius: 12px; }
+        .mode-btn { flex: 1; padding: 6px 12px; border: none; border-radius: 10px; background: transparent; cursor: pointer; font-weight: 700; font-size: 0.8rem; color: var(--text-muted); transition: 0.3s; }
+        .mode-btn.active { background: var(--card-bg); color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        
+        .pump-status { font-size: 0.8rem; font-weight: bold; margin-top: 5px; }
+        .status-on { color: var(--primary); }
+        .status-off { color: var(--text-muted); }
+
+        /* Tabs (Inner) */
+        .tabs { display: flex; gap: 12px; margin-bottom: 15px; padding: 5px; background: #f1f3f5; border-radius: 16px; }
+        .tab-btn { flex: 1; border: none; padding: 12px; border-radius: 12px; cursor: pointer; font-weight: 600; color: #6c757d; background: transparent; transition: all 0.3s; }
+        .tab-btn.active { background: var(--card-bg); color: var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+        /* Toggle Switch */
+        .toggle-container { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; background: var(--card-bg); padding: 10px 20px; border-radius: 50px; border: 1px solid #eee; width: fit-content; margin-left: auto; margin-right: auto; }
+        .toggle-label { font-size: 0.9rem; font-weight: 600; color: #555; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Range Slider */
+        input[type=range] { width: 100%; margin-top: 10px; accent-color: var(--primary); }
+
+        /* Input Areas */
+        .input-area { display: none; }
+        .input-area.active { display: block; animation: slideUp 0.3s ease-out; }
+        
+        .upload-box { border: 2px dashed #cbd5e0; border-radius: 20px; padding: 40px 20px; cursor: pointer; transition: all 0.3s; background: #f8f9fa; margin-top: 10px; }
+        .upload-box:hover, .upload-box.dragover { border-color: var(--primary); background: #f0fff4; transform: scale(1.02); }
+
+        .camera-box { position: relative; width: 100%; height: 350px; background: #000; border-radius: 20px; overflow: hidden; display: none; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        .camera-overlay { position: absolute; bottom: 20px; width: 100%; display: flex; justify-content: space-evenly; align-items: center; z-index: 2; }
+        .capture-btn { width: 70px; height: 70px; background: white; border-radius: 50%; border: 4px solid rgba(255,255,255,0.3); cursor: pointer; transition: transform 0.1s; }
+        .capture-btn:active { transform: scale(0.9); }
+
+        .preview-img { width: 100%; border-radius: 16px; display: none; margin: 15px 0; }
+        .btn-action { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 16px; font-weight: 700; width: 100%; cursor: pointer; margin-top: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 0.1s; }
+        .btn-action:active { transform: scale(0.98); }
+        .btn-action.secondary { background: #e9ecef; color: #495057; }
+
+        /* Results Area */
+        #resultArea { display: none; text-align: left; margin-top: 25px; }
+        .status-header { padding: 20px; border-radius: 16px; color: white; margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
+        
+        .healthy { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        .diseased { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .unsure { background: linear-gradient(135deg, #f1c40f, #f39c12); } 
+        .invalid { background: linear-gradient(135deg, #34495e, #2c3e50); }
+
+        .detail-box { background: #f8f9fa; padding: 15px; border-radius: 12px; margin-bottom: 10px; }
+        .confidence-badge { background: rgba(0,0,0,0.1); padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; margin-left: auto; }
+
+        /* History Table */
+        .history-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+        .history-table th { background: #f8f9fa; padding: 12px; color: var(--text-muted); border-bottom: 2px solid #e9ecef; }
+        .history-table td { padding: 12px; border-bottom: 1px solid #e9ecef; }
+
+        /* Settings Panel */
+        .settings-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #e9ecef; }
+        .settings-btn { padding: 8px 15px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; background: #e9ecef; color: #495057; }
+        .settings-btn.danger { background: #ffe3e3; color: #e74c3c; }
+
+        /* --- DARK MODE LOGIC --- */
+        body.dark-mode {
+            --bg: #121212;
+            --card-bg: #1e1e1e;
+            --text-muted: #a0aec0;
+            --primary: #4ade80;
+            --text-main: #e2e8f0;
+        }
+        body.dark-mode .hardware-panel, body.dark-mode .top-nav, body.dark-mode .detail-box { background: #2d3748; border-color: #4a5568; }
+        body.dark-mode .tabs, body.dark-mode .mode-toggle { background: #1a202c; }
+        body.dark-mode .tab-btn.active, body.dark-mode .mode-btn.active { background: #4a5568; color: #e2e8f0; }
+        body.dark-mode .upload-box { background: #1a202c; border-color: #4a5568; }
+        body.dark-mode .history-table th { background: #1a202c; color: var(--text-muted); border-bottom-color: #4a5568; }
+        body.dark-mode .history-table td { border-bottom-color: #4a5568; }
+        body.dark-mode .settings-item { border-bottom-color: #4a5568; }
+        body.dark-mode .settings-text, body.dark-mode .toggle-label { color: #e2e8f0; }
+        body.dark-mode .settings-btn { background: #4a5568; color: #e2e8f0; }
+        body.dark-mode .settings-btn.danger { background: #742a2a; color: #fc8181; }
+        body.dark-mode .btn-action.secondary { background: #4a5568; color: #e2e8f0; }
+        body.dark-mode .toggle-container { border-color: #4a5568; }
+
+        /* Voice & Toast */
+        .voice-container { position: fixed; bottom: 30px; right: 25px; z-index: 100; display: flex; align-items: center; gap: 15px; }
+        .voice-hint { background: rgba(45, 106, 79, 0.9); color: white; padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; opacity: 0; transition: opacity 0.5s; pointer-events: none; transform: translateX(10px); }
+        .voice-hint.show { opacity: 1; transform: translateX(0); }
+        
+        .mic-btn { width: 60px; height: 60px; border-radius: 50%; background: #0984e3; color: white; border: none; box-shadow: 0 8px 25px rgba(9, 132, 227, 0.4); font-size: 1.5rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; }
+        .mic-btn:hover { transform: scale(1.05); }
+        .mic-btn.listening { background: #e74c3c; box-shadow: 0 8px 25px rgba(231, 76, 60, 0.5); animation: pulse 1.5s infinite; }
+
+        #toast { visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center; border-radius: 50px; padding: 16px; position: fixed; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 17px; opacity: 0; transition: opacity 0.3s, bottom 0.3s; }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+        #toast.error { background-color: #e74c3c; }
+
+        .loader { display: none; margin: 30px auto; border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); } 70% { box-shadow: 0 0 0 20px rgba(231, 76, 60, 0); } 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌱 Pea Doctor</h1>
+    <p class="subtitle">Smart Crop Diagnostics</p>
+
+    <div class="top-nav">
+        <button class="top-nav-btn active" onclick="switchMainTab('dashboard', this)"><i class="fas fa-home"></i> Dash</button>
+        <button class="top-nav-btn" onclick="switchMainTab('history', this)"><i class="fas fa-history"></i> Log</button>
+        <button class="top-nav-btn" onclick="switchMainTab('settings', this)"><i class="fas fa-cog"></i> Setup</button>
+    </div>
+
+    <div id="view-dashboard" class="main-view active">
+        <div class="hardware-panel">
+            <div class="sensor-grid">
+                <div class="sensor-card">
+                    <div class="sensor-icon"><i class="fas fa-thermometer-half"></i></div>
+                    <div class="sensor-value" id="disp-temp">--°</div>
+                    <div class="sensor-label">Temp</div>
+                </div>
+                <div class="sensor-card">
+                    <div class="sensor-icon"><i class="fas fa-tint"></i></div>
+                    <div class="sensor-value" id="disp-humid">--%</div>
+                    <div class="sensor-label">Humidity</div>
+                </div>
+                <div class="sensor-card">
+                    <div class="sensor-icon"><i class="fas fa-water"></i></div>
+                    <div class="sensor-value" id="disp-moist">--%</div>
+                    <div class="sensor-label">Soil Moist</div>
+                </div>
+            </div>
+
+            <div class="panel-card pump-control-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+                    <div class="pump-info-title"><i class="fas fa-faucet" style="margin-right:8px; color:#0984e3;"></i>Water Pump</div>
+                    <div class="mode-toggle">
+                        <button id="btn-manual" class="mode-btn active" onclick="setMode('manual')">Manual</button>
+                        <button id="btn-auto" class="mode-btn" onclick="setMode('auto')">Auto</button>
+                    </div>
+                </div>
+
+                <div id="manual-controls" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div class="pump-status status-off" id="pump-text">Currently OFF</div>
+                    <label class="switch">
+                        <input type="checkbox" id="pumpSwitch">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div id="auto-controls" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; font-size: 0.85rem; font-weight: 700; color: var(--text-muted);">
+                        <span>Trigger Below: <span id="thresh-val" style="color:var(--primary); font-size:1rem;">30%</span></span>
+                        <span id="auto-pump-text" class="status-off">Pump OFF</span>
+                    </div>
+                    <input type="range" id="moist-slider" min="0" max="100" value="30" onchange="updateThreshold(this.value)" oninput="document.getElementById('thresh-val').innerText = this.value + '%'">
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('upload')"><i class="fas fa-images"></i> Upload</button>
+            <button class="tab-btn" onclick="switchTab('camera')"><i class="fas fa-camera"></i> Live Cam</button>
+        </div>
+
+        <div class="toggle-container">
+            <span class="toggle-label"><i class="fas fa-robot"></i> Groq Fallback</span>
+            <label class="switch">
+                <input type="checkbox" id="fallbackToggle" checked>
+                <span class="slider round"></span>
+            </label>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+
+        <div id="upload-section" class="input-area active">
+            <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <i class="fas fa-cloud-upload-alt" style="font-size: 2.5rem; color: #a4b0be; margin-bottom: 10px;"></i>
+                <p style="margin:0; font-weight:600; color:#666;">Tap to select any image</p>
+                <small style="color:#999;">JPG, PNG, WebP supported</small>
+            </div>
+        </div>
+
+        <div id="camera-section" class="input-area">
+            <div id="camera-container" class="camera-box">
+                <video id="videoElement" autoplay playsinline></video>
+                <div class="camera-overlay">
+                    <button class="capture-btn" onclick="capturePhoto()"></button>
+                </div>
+            </div>
+            <button id="startCamBtn" class="btn-action secondary" onclick="startCamera()">
+                <i class="fas fa-power-off"></i> Start Camera
+            </button>
+        </div>
+
+        <div id="preview-area" style="display:none;">
+            <img id="preview" class="preview-img">
+            <div style="display:flex; gap:12px;">
+                <button class="btn-action secondary" onclick="retakePhoto()"><i class="fas fa-redo"></i> Retake</button>
+                <button class="btn-action" id="analyzeBtn"><i class="fas fa-seedling"></i> Diagnose</button>
+            </div>
+        </div>
+
+        <div class="loader" id="loader"></div>
+        <div id="resultArea"></div>
+    </div>
+
+    <div id="view-history" class="main-view">
+        <h2 style="text-align: left; margin-bottom: 15px; color: var(--primary);">Recent Scans</h2>
+        <div class="panel-card">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Diagnosis</th>
+                        <th>Conf.</th>
+                    </tr>
+                </thead>
+                <tbody id="history-tbody">
+                    <tr><td colspan="3" style="text-align:center; color: var(--text-muted);">Waiting for data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="view-settings" class="main-view" style="text-align: left;">
+        <h2 style="margin-bottom: 15px; color: var(--primary);">System Config</h2>
+        <div class="panel-card settings-panel">
+            <div class="settings-item">
+                <span class="settings-text">Dark Mode</span>
+                <label class="switch">
+                    <input type="checkbox" id="darkModeToggle">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+            <div class="settings-item">
+                <span class="settings-text">Restart Hardware Stream</span>
+                <button class="settings-btn danger" onclick="showToast('Rebooting stream...')">Reboot</button>
+            </div>
+            <div class="settings-item" style="border-bottom: none;">
+                <span class="settings-text">Clear Session History</span>
+                <button class="settings-btn" onclick="showToast('History Cleared')">Clear</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="voice-container">
+    <div class="voice-hint" id="voiceHint">Say "Check"</div>
+    <button id="micBtn" class="mic-btn" onclick="toggleVoice()"><i class="fas fa-microphone"></i></button>
+</div>
+<div id="toast">Message here</div>
+
+<script>
+    // --- DARK MODE LOGIC ---
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    
+    // Check saved preference on load
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+        darkModeToggle.checked = true;
+    }
+
+    darkModeToggle.addEventListener('change', function() {
+        if (this.checked) {
+            document.body.classList.add('dark-mode');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            document.body.classList.remove('dark-mode');
+            localStorage.setItem('theme', 'light');
+        }
+    });
+
+    // Elements
+    const fileInput = document.getElementById('fileInput');
+    const preview = document.getElementById('preview');
+    const previewArea = document.getElementById('preview-area');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const resultArea = document.getElementById('resultArea');
+    const loader = document.getElementById('loader');
+    const video = document.getElementById('videoElement');
+    const cameraContainer = document.getElementById('camera-container');
+    const startCamBtn = document.getElementById('startCamBtn');
+    const voiceHint = document.getElementById('voiceHint');
+    const fallbackToggle = document.getElementById('fallbackToggle');
+    
+    // Hardware Elements
+    const dispTemp = document.getElementById('disp-temp');
+    const dispHumid = document.getElementById('disp-humid');
+    const dispMoist = document.getElementById('disp-moist');
+    const pumpSwitch = document.getElementById('pumpSwitch');
+    const pumpText = document.getElementById('pump-text');
+    const autoPumpText = document.getElementById('auto-pump-text');
+
+    let stream = null;
+    let recognition;
+    let shouldListen = false;
+
+    window.onload = function() { 
+        initVoice(); 
+        updateState();
+        setInterval(updateState, 2000); 
+    };
+
+    // --- MAIN NAVIGATION LOGIC ---
+    function switchMainTab(viewId, btn) {
+        document.querySelectorAll('.main-view').forEach(v => v.classList.remove('active'));
+        document.querySelectorAll('.top-nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        btn.classList.add('active');
+        
+        // Kill camera if we leave the dashboard
+        if(viewId !== 'dashboard' && stream) {
+            stream.getTracks().forEach(t => t.stop());
+            cameraContainer.style.display = 'none';
+            startCamBtn.style.display = 'block';
+        }
+    }
+
+    // --- NEW HARDWARE/STATE POLLING ---
+    function updateState() {
+        fetch('/api/state')
+            .then(res => res.json())
+            .then(data => {
+                const hw = data.hardware;
+                
+                // 1. Update Sensors
+                dispTemp.innerText = hw.temperature + "°";
+                dispHumid.innerText = hw.humidity + "%";
+                dispMoist.innerText = hw.soil_moisture + "%";
+
+                // 2. Update Pump Mode UI
+                if (hw.pump_mode === 'manual') {
+                    document.getElementById('manual-controls').style.display = 'flex';
+                    document.getElementById('auto-controls').style.display = 'none';
+                    document.getElementById('btn-manual').classList.add('active');
+                    document.getElementById('btn-auto').classList.remove('active');
+                    
+                    if(document.activeElement !== pumpSwitch) {
+                        pumpSwitch.checked = hw.pump_status;
+                        pumpText.innerText = hw.pump_status ? "Currently ON" : "Currently OFF";
+                        pumpText.className = hw.pump_status ? "pump-status status-on" : "pump-status status-off";
+                    }
+                } else {
+                    document.getElementById('manual-controls').style.display = 'none';
+                    document.getElementById('auto-controls').style.display = 'block';
+                    document.getElementById('btn-manual').classList.remove('active');
+                    document.getElementById('btn-auto').classList.add('active');
+                    
+                    if(document.activeElement !== document.getElementById('moist-slider')) {
+                        document.getElementById('moist-slider').value = hw.moisture_threshold;
+                        document.getElementById('thresh-val').innerText = hw.moisture_threshold + "%";
+                    }
+
+                    autoPumpText.innerText = hw.pump_status ? "Pump ON" : "Pump OFF";
+                    autoPumpText.className = hw.pump_status ? "status-on" : "status-off";
+                }
+
+                // 3. Update History Table
+                const hTable = document.getElementById('history-tbody');
+                if (data.history && data.history.length > 0) {
+                    hTable.innerHTML = data.history.map(item => `
+                        <tr>
+                            <td style="color:var(--text-muted);">${item.time}</td>
+                            <td style="font-weight:700; color:${item.disease === 'None' ? '#2ecc71' : '#e74c3c'};">${item.disease}</td>
+                            <td>${item.confidence}%</td>
+                        </tr>
+                    `).join('');
+                }
+            })
+            .catch(err => console.log("State API offline"));
+    }
+
+    // --- PUMP CONTROLS ---
+    function setMode(mode) {
+        fetch('/api/control', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ mode: mode })
+        }).then(() => updateState());
+    }
+
+    function updateThreshold(val) {
+        fetch('/api/control', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ threshold: val })
+        });
+    }
+
+    pumpSwitch.addEventListener('change', function() {
+        pumpText.innerText = this.checked ? "Currently ON" : "Currently OFF";
+        pumpText.className = this.checked ? "pump-status status-on" : "pump-status status-off";
+        
+        fetch('/api/control', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ action: 'toggle' })
+        }).then(res => res.json()).then(data => {
+            pumpSwitch.checked = data.state.pump_status;
+        });
+    });
+
+    // --- UTILS ---
+    function vibrate() { if(navigator.vibrate) navigator.vibrate(50); }
+    function showToast(msg, type = 'normal') {
+        const x = document.getElementById("toast");
+        x.innerText = msg; x.className = "show " + type;
+        setTimeout(function(){ x.className = x.className.replace("show", ""); }, 3000);
+    }
+
+    // --- VOICE LOGIC (Untouched) ---
+    function initVoice() {
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                document.getElementById('micBtn').classList.add('listening');
+                voiceHint.classList.add('show');
+            };
+
+            recognition.onend = () => {
+                document.getElementById('micBtn').classList.remove('listening');
+                if (shouldListen) setTimeout(() => recognition.start(), 200); 
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript.toLowerCase();
+                showToast(`Heard: "${transcript}"`);
+                handleVoiceCommand(transcript);
+            };
+
+            recognition.onerror = (event) => {
+                if(event.error === 'network') { speak("Network error. Check internet."); shouldListen = false; }
+            };
+        } else {
+            showToast("Voice not supported in this browser", "error");
+        }
+    }
+
+    function toggleVoice() {
+        vibrate();
+        shouldListen = !shouldListen;
+        if (shouldListen) {
+            try { recognition.start(); } catch(e) {}
+            speak("Voice active.");
+            voiceHint.innerText = "Say 'Capture' or 'Check'";
+        } else {
+            recognition.stop();
+            speak("Voice off.");
+            voiceHint.classList.remove('show');
+        }
+    }
+
+    function handleVoiceCommand(text) {
+        const CMD_CAPTURE = ['capture', 'click', 'photo', 'picture', 'shoot'];
+        const CMD_ANALYZE = ['analyze', 'check', 'test', 'diagnose', 'detect', 'start'];
+        const CMD_RETAKE  = ['retake', 'reset', 'again', 'clear', 'back'];
+        const CMD_UPLOAD  = ['upload', 'gallery', 'file'];
+        const CMD_PUMP_ON = ['pump on', 'water on', 'start water'];
+        const CMD_PUMP_OFF = ['pump of', 'water off', 'stop water'];
+
+        if (CMD_CAPTURE.some(w => text.includes(w))) {
+            if (document.getElementById('camera-section').classList.contains('active')) {
+                capturePhoto();
+            } else {
+                switchTab('camera');
+                setTimeout(capturePhoto, 1500); 
+            }
+        } 
+        else if (CMD_RETAKE.some(w => text.includes(w))) { retakePhoto(); }
+        else if (CMD_ANALYZE.some(w => text.includes(w))) {
+            if (fileInput.files.length > 0) analyzeBtn.click();
+            else speak("No image to check.");
+        }
+        else if (CMD_UPLOAD.some(w => text.includes(w))) { switchTab('upload'); }
+        else if (CMD_PUMP_ON.some(w => text.includes(w))) {
+            if(document.getElementById('btn-manual').classList.contains('active') && !pumpSwitch.checked) {
+                pumpSwitch.click(); speak("Pump activated.");
+            }
+        }
+        else if (CMD_PUMP_OFF.some(w => text.includes(w))) {
+            if(document.getElementById('btn-manual').classList.contains('active') && pumpSwitch.checked) {
+                pumpSwitch.click(); speak("Pump deactivated.");
+            }
+        }
+    }
+
+    function speak(txt) { 
+        window.speechSynthesis.cancel(); 
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); 
+    }
+
+    // --- CAMERA & FILE LOGIC (Untouched) ---
+    async function startCamera() {
+        vibrate();
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+            video.srcObject = stream;
+            cameraContainer.style.display = 'block';
+            startCamBtn.style.display = 'none';
+        } catch (err) {
+            if(document.getElementById('camera-section').classList.contains('active')) {
+                startCamBtn.style.display = 'block';
+                showToast("Camera access denied", "error");
+            }
+        }
+    }
+
+    function capturePhoto() {
+        vibrate();
+        if (!stream) return;
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        canvas.toBlob(blob => { handleFile(new File([blob], "capture.jpg", { type: "image/jpeg" })); speak("Photo captured."); }, 'image/jpeg');
+    }
+
+    function handleFile(file) {
+        const dt = new DataTransfer(); dt.items.add(file); fileInput.files = dt.files;
+        const reader = new FileReader();
+        reader.onload = e => {
+            preview.src = e.target.result; preview.style.display = 'block'; previewArea.style.display = 'block';
+            document.getElementById('upload-section').classList.remove('active');
+            document.getElementById('camera-section').classList.remove('active');
+            if(stream) { video.pause(); cameraContainer.style.display = 'none'; }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function retakePhoto() {
+        vibrate();
+        previewArea.style.display = 'none'; resultArea.style.display = 'none'; fileInput.value = "";
+        const activeTab = document.querySelectorAll('.tab-btn')[0].classList.contains('active');
+        if(activeTab) document.getElementById('upload-section').classList.add('active');
+        else {
+            document.getElementById('camera-section').classList.add('active');
+            if(stream) { video.play(); cameraContainer.style.display = 'block'; } else startCamera();
+        }
+    }
+
+    function switchTab(mode) {
+        vibrate();
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.input-area').forEach(a => a.classList.remove('active'));
+        if(mode === 'upload') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('upload-section').classList.add('active');
+            if(stream) stream.getTracks().forEach(t => t.stop()); 
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('camera-section').classList.add('active');
+            startCamera();
+        }
+    }
+
+    // --- AI ANALYSIS LOGIC (Untouched core, adjusted for UI payload) ---
+    analyzeBtn.addEventListener('click', async () => {
+        vibrate();
+        if(!fileInput.files[0]) { showToast("Please select an image first", "error"); return; }
+        
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+        loader.style.display = 'block';
+        resultArea.style.display = 'none';
+        speak("Checking plant health.");
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('fallback', fallbackToggle.checked); 
+
+        try {
+            const res = await fetch('/analyze', { method: 'POST', body: formData });
+            const data = await res.json();
+            
+            if (data.error) {
+                showToast("Error: " + data.error, "error");
+                speak("Error occurred.");
+            } else {
+                let statusClass = 'diseased';
+                let iconClass = 'fa-biohazard';
+                let diagnosisLabel = '📝 Diagnosis:'; 
+
+                if (data.status.toLowerCase() === 'healthy') {
+                    statusClass = 'healthy'; iconClass = 'fa-check-circle';
+                } else if (data.status === 'Unsure') {
+                    statusClass = 'unsure'; iconClass = 'fa-exclamation-triangle';
+                } else if (data.status === 'Invalid') {
+                    statusClass = 'invalid'; iconClass = 'fa-ban'; diagnosisLabel = '🛑 Detection Alert:'; 
+                }
+
+                const confHtml = data.confidence ? `<span class="confidence-badge"><i class="fas fa-tachometer-alt"></i> ${data.confidence}% Conf.</span>` : '';
+                
+                resultArea.innerHTML = `
+                    <div class="status-header ${statusClass}">
+                        <i class="fas ${iconClass}" style="font-size: 2rem;"></i>
+                        <div style="flex:1">
+                            <h3 style="margin:0">${data.status}</h3>
+                            <small>${data.disease_name || 'No issues'}</small>
+                        </div>
+                        ${confHtml}
+                    </div>
+                    <div class="detail-box"><strong>${diagnosisLabel}</strong><br>${data.description}</div>
+                    ${data.remedies && data.remedies.length > 0 ? `<div class="detail-box"><strong>💊 Treatment:</strong><ul>${data.remedies.map(r => `<li>${r}</li>`).join('')}</ul></div>` : ''}
+                `;
+                
+                if(data.status === 'Invalid') {
+                    speak(`Detected a ${data.disease_name || 'non-plant object'}.`);
+                } else {
+                    speak(`Analysis complete. Status is ${data.status}.`);
+                }
+            }
+            resultArea.style.display = 'block';
+            resultArea.scrollIntoView({ behavior: 'smooth' });
+        } catch (e) { showToast("Network Error", "error"); } 
+        finally {
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerHTML = '<i class="fas fa-seedling"></i> Diagnose';
+            loader.style.display = 'none';
+            updateState(); // Force history refresh
+        }
+    });
+    
+    fileInput.addEventListener('change', function() { if(this.files[0]) handleFile(this.files[0]); });
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+    
+    // ⌨️ KEYBOARD SHORTCUTS (Untouched)
+    document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.getElementById('camera-section').classList.contains('active') && document.getElementById('view-dashboard').classList.contains('active')) {
+            e.preventDefault(); capturePhoto();
+        }
+        if (e.code === 'KeyC' && document.getElementById('preview-area').style.display === 'block') {
+            analyzeBtn.click();
+        }
+        if (e.code === 'KeyR') { retakePhoto(); }
+        if (e.code === 'KeyP' && document.getElementById('btn-manual').classList.contains('active')) {
+            pumpSwitch.click();
+        }
+    });
+</script>
+</body>
+</html>

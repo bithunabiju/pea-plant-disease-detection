@@ -1,0 +1,10 @@
+Flask
+pyserial
+numpy<2.0.0
+python-dotenv
+Pillow
+tensorflow-cpu
+groq
+pyOpenSSL
+
+

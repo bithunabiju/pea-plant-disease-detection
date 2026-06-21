@@ -1,0 +1,5 @@
+.env
+*.env
+Peaplant Detection/.env
+venv/
+__pycache__/
